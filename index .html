@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Системаи электронии баҳогузории донишҷӯён</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#1c2433;--mut:#5b6678;--pri:#2b4a9b;--ok:#1b7f4b;--bad:#b3261e;--line:#d5dbe6}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "DejaVu Sans",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--pri);color:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:18px;margin:0}
+header .who{font-size:14px;display:flex;gap:12px;align-items:center}
+nav{background:#fff;border-bottom:1px solid var(--line);padding:0 24px;display:flex;gap:4px}
+nav button{border:0;background:none;padding:12px 16px;font:inherit;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent}
+nav button.on{color:var(--pri);border-color:var(--pri);font-weight:700}
+main{max-width:1100px;margin:20px auto;padding:0 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:17px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+select,input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;min-width:150px}
+input[type=number]{min-width:0;width:90px}
+button.btn{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:9px 18px;font:inherit;cursor:pointer}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
+th{background:#eef1f8;font-size:13px}
+td.c,th.c{text-align:center}
+.msg{margin-top:10px;padding:9px 12px;border-radius:6px;font-size:14px}
+.msg.err{background:#fdecea;color:var(--bad)}.msg.ok{background:#e6f4ec;color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.stat b{display:block;font-size:26px;color:var(--pri)}
+.badge{display:inline-block;min-width:28px;text-align:center;border-radius:5px;padding:2px 8px;font-weight:700;background:#eef1f8}
+.badge.F{background:#fdecea;color:var(--bad)}.badge.A{background:#e6f4ec;color:var(--ok)}
+#login{max-width:420px;margin:70px auto}
+.hint{font-size:13px;color:var(--mut)}
+.hidden{display:none}
+@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="login" class="card">
+  <h2>Воридшавӣ ба система</h2>
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <label>Номи корбар<input id="user" autocomplete="off" placeholder="muallim1"></label>
+    <label>Парол<input id="pass" type="password" placeholder="1234"></label>
+    <button class="btn" id="loginBtn">Ворид шудан</button>
+  </div>
+  <div id="loginErr"></div>
+  <p class="hint">Версияи намунавӣ. Ҳисобҳои озмоишӣ (парол: 1234): muallim1, muallim2, nigina, rahbar.</p>
+</div>
+
+<div id="app" class="hidden">
+<header><h1>Системаи электронии баҳогузории донишҷӯён</h1>
+<div class="who"><span id="whoName"></span><button class="btn" id="reset" style="background:#1d3475">Аз нав оғоз кардан</button><button class="btn" id="logout" style="background:#1d3475">Баромад</button></div></header>
+<nav id="nav"></nav>
+<main>
+  <section id="v-journal">
+    <div class="card">
+      <h2>Журнали баҳогузорӣ</h2>
+      <div class="row">
+        <label>Гурӯҳ ва фан<select id="assign"></select></label>
+        <label>Ҷустуҷӯ аз рӯи насаб<input id="searchJ" placeholder="Насаб..."></label>
+      </div>
+      <table><thead><tr><th>№</th><th>Номи донишҷӯ</th><th class="c">Рейтинги 1 (0–30)</th><th class="c">Рейтинги 2 (0–30)</th><th class="c">Имтиҳон (0–40)</th><th class="c">Ҷамъ</th><th class="c">Баҳо</th></tr></thead><tbody id="jbody"></tbody></table>
+      <div class="row" style="margin-top:14px"><button class="btn" id="save">Сабт кардан</button></div>
+      <div id="msg"></div>
+    </div>
+  </section>
+  <section id="v-report" class="hidden">
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <h2>Ҳисоботи гурӯҳӣ</h2>
+      <div class="row">
+        <label>Гурӯҳ<select id="groupFilter"><option value="">Ҳамаи гурӯҳҳо</option></select></label>
+        <label>Ҷустуҷӯ аз рӯи насаб<input id="searchR" placeholder="Насаб..."></label>
+      </div>
+      <table><thead><tr><th>Донишҷӯ</th><th>Гурӯҳ</th><th>Фан</th><th class="c">Ҷамъ</th><th class="c">Баҳо</th></tr></thead><tbody id="rbody"></tbody></table>
+    </div>
+  </section>
+  <section id="v-mine" class="hidden">
+    <div class="card">
+      <h2>Баҳоҳои ман</h2>
+      <table><thead><tr><th>Фан</th><th class="c">Рейтинги 1</th><th class="c">Рейтинги 2</th><th class="c">Имтиҳон</th><th class="c">Ҷамъ</th><th class="c">Баҳо</th></tr></thead><tbody id="mbody"></tbody></table>
+      <p class="hint" id="gpa"></p>
+    </div>
+  </section>
+</main>
+</div>
+
+<script>
+const MAX={r1:30,r2:30,ex:40}, ADMIT=25, PASS=50;
+const groups=['ИТ-41','ИТ-42'];
+const subjects=['Пойгоҳи додаҳо','Барномасозии веб'];
+const students=[
+ {id:1,name:'Раҳимов Сорбон',g:'ИТ-41'},{id:2,name:'Каримова Нигина',g:'ИТ-41'},
+ {id:3,name:'Назаров Фирӯз',g:'ИТ-41'},{id:4,name:'Саидова Зарина',g:'ИТ-41'},
+ {id:5,name:'Шарипов Далер',g:'ИТ-41'},{id:6,name:'Ҳакимова Мехрубон',g:'ИТ-41'},
+ {id:7,name:'Одинаев Баҳром',g:'ИТ-42'},{id:8,name:'Юсупова Дилафрӯз',g:'ИТ-42'},
+ {id:9,name:'Мирзоев Рустам',g:'ИТ-42'},{id:10,name:'Қурбонова Парвина',g:'ИТ-42'}];
+const assigns=[];groups.forEach(g=>subjects.forEach(s=>assigns.push({id:assigns.length+1,g,s})));
+const grades={};
+function seed(){
+ const v=[[27,26,34],[25,28,38],[18,20,22],[29,27,39],[12,10,''],[24,25,30],[26,24,31],[28,29,36],[15,14,'' ],[22,23,28]];
+ students.forEach((st,i)=>assigns.filter(a=>a.g===st.g).forEach((a,k)=>{
+   const b=v[i]; grades[st.id+'_'+a.id]={r1:b[0]-k,r2:b[1]-k,ex:b[2]===''?'':b[2]-k*2};}));
+}
+seed();
+const KEY='bahoguzori-demo-grades-v1';
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved)Object.assign(grades,saved)}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(grades));return true}catch(e){return false}}
+function total(g){return (+g.r1||0)+(+g.r2||0)+(+g.ex||0)}
+function letter(t){return t>=90?'A':t>=80?'B':t>=65?'C':t>=50?'D':'F'}
+function validate(g){
+ const e=[],names={r1:'Рейтинги 1',r2:'Рейтинги 2',ex:'Имтиҳон'};
+ for(const k of ['r1','r2','ex']){
+  const v=g[k]; if(v===''||v==null) continue;
+  const n=Number(v);
+  if(!isFinite(n)) e.push(names[k]+': арзиш бояд рақам бошад.');
+  else if(n<0) e.push(names[k]+': арзиши манфӣ иҷозат нест.');
+  else if(n>MAX[k]) e.push(names[k]+': аз '+MAX[k]+' зиёд буда наметавонад.');
+ }
+ if(g.ex!==''&&g.ex!=null&&((+g.r1||0)+(+g.r2||0))<ADMIT) e.push('Ба имтиҳон роҳ дода намешавад: ҷамъи рейтингҳо камтар аз '+ADMIT+'.');
+ return e;
+}
+let role=null,user=null,mySubject=null;
+const $=id=>document.getElementById(id);
+function show(v){['journal','report','mine'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));
+ [...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ if(v==='journal')renderJournal(); if(v==='report')renderReport(); if(v==='mine')renderMine();}
+function buildNav(){
+ const items=role==='teacher'?[['journal','Журнал'],['report','Ҳисобот']]:role==='head'?[['report','Ҳисобот']]:[['mine','Баҳоҳои ман']];
+ $('nav').innerHTML='';items.forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.onclick=()=>show(v);$('nav').appendChild(b)});
+ show(items[0][0]);
+}
+$('loginBtn').onclick=()=>{
+ const ACC={muallim1:{pw:'1234',rv:'teacher1'},muallim2:{pw:'1234',rv:'teacher2'},nigina:{pw:'1234',rv:'student'},rahbar:{pw:'1234',rv:'head'}};
+ const acc=ACC[$('user').value.trim().toLowerCase()];
+ if(!acc||acc.pw!==$('pass').value){$('loginErr').innerHTML='<div class="msg err">Номи корбар ё парол нодуруст аст.</div>';return}
+ $('loginErr').innerHTML='';user=$('user').value.trim();const rv=acc.rv;$('pass').value='';
+ role=rv.startsWith('teacher')?'teacher':rv;mySubject=rv==='teacher1'?subjects[0]:rv==='teacher2'?subjects[1]:null;
+ $('assign').innerHTML=assigns.filter(a=>!mySubject||a.s===mySubject).map(a=>`<option value="${a.id}">${a.g} · ${a.s}</option>`).join('');
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');
+ $('whoName').textContent={teacher:'Муаллим: '+mySubject,student:'Донишҷӯ: Каримова Нигина',head:'Роҳбарият'}[role]; buildNav();};
+$('reset').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+$('pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+$('logout').onclick=()=>{$('app').classList.add('hidden');$('login').classList.remove('hidden')};
+$('assign').onchange=renderJournal;$('searchJ').oninput=renderJournal;
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderJournal(){
+ const a=assigns.find(x=>x.id==$('assign').value),q=$('searchJ').value.trim().toLowerCase();
+ const rows=students.filter(s=>s.g===a.g&&s.name.toLowerCase().includes(q));
+ $('jbody').innerHTML=rows.map((s,i)=>{const g=grades[s.id+'_'+a.id]||{r1:'',r2:'',ex:''},t=total(g),l=letter(t);
+  const dis=role!=='teacher'?'disabled':'';
+  return `<tr><td>${i+1}</td><td>${esc(s.name)}</td>`+['r1','r2','ex'].map(k=>`<td class="c"><input type="number" id="${k}-${s.id}" value="${g[k]}" ${dis}></td>`).join('')+
+  `<td class="c" id="total-${s.id}">${t}</td><td class="c"><span class="badge ${l}" id="letter-${s.id}">${l}</span></td></tr>`}).join('');
+ rows.forEach(s=>['r1','r2','ex'].forEach(k=>$(k+'-'+s.id).oninput=()=>liveRow(s.id)));
+}
+function readRow(id){return{r1:$('r1-'+id).value,r2:$('r2-'+id).value,ex:$('ex-'+id).value}}
+function liveRow(id){const t=total(readRow(id));$('total-'+id).textContent=t;const l=letter(t);const b=$('letter-'+id);b.textContent=l;b.className='badge '+l}
+$('save').onclick=()=>{
+ if(role!=='teacher'){setMsg(['Ҳуқуқи таҳрир надоред.'],false);return}
+ const a=assigns.find(x=>x.id==$('assign').value);const errs=[],upd={};
+ if(mySubject&&a.s!==mySubject){setMsg(['Ин фан ба шумо тааллуқ надорад.'],false);return}
+ students.filter(s=>s.g===a.g&&$('r1-'+s.id)).forEach(s=>{const g=readRow(s.id),e=validate(g);
+  if(e.length)errs.push(s.name+' — '+e.join(' '));else upd[s.id+'_'+a.id]=g});
+ if(errs.length){setMsg(errs,false);return}
+ Object.assign(grades,upd);
+ setMsg([persist()?'Баҳоҳо бо муваффақият сабт шуданд ва дар браузер нигоҳ дошта шуданд.':'Баҳоҳо сабт шуданд, аммо браузер нигоҳдориро иҷозат намедиҳад.'],true);
+};
+function setMsg(a,ok){$('msg').innerHTML=a.map(x=>`<div class="msg ${ok?'ok':'err'}">${esc(x)}</div>`).join('')}
+$('groupFilter').innerHTML+=groups.map(g=>`<option>${g}</option>`).join('');
+$('groupFilter').onchange=renderReport;$('searchR').oninput=renderReport;
+function renderReport(){
+ const gf=$('groupFilter').value,q=$('searchR').value.trim().toLowerCase();const rows=[];
+ students.forEach(s=>{if(gf&&s.g!==gf)return;if(!s.name.toLowerCase().includes(q))return;
+  assigns.filter(a=>a.g===s.g).forEach(a=>{const g=grades[s.id+'_'+a.id];if(!g)return;rows.push({s,a,t:total(g)})})});
+ $('rbody').innerHTML=rows.map(r=>{const l=letter(r.t);return `<tr><td>${esc(r.s.name)}</td><td>${r.s.g}</td><td>${r.a.s}</td><td class="c">${r.t}</td><td class="c"><span class="badge ${l}">${l}</span></td></tr>`}).join('');
+ const n=rows.length,avg=n?rows.reduce((x,r)=>x+r.t,0)/n:0,ps=rows.filter(r=>r.t>=PASS).length;
+ $('stats').innerHTML=[['Сабтҳо',n],['Баҳои миёна',avg.toFixed(1)],['Гузаштагон',ps],['Фоизи гузаштагон',(n?Math.round(ps*100/n):0)+'%']].map(([k,v])=>`<div class="stat">${k}<b>${v}</b></div>`).join('');
+}
+function renderMine(){
+ const me=students.find(s=>s.id===2);const rows=assigns.filter(a=>a.g===me.g);let pts=0;
+ $('mbody').innerHTML=rows.map(a=>{const g=grades[me.id+'_'+a.id],t=total(g),l=letter(t);pts+={A:4,B:3,C:2,D:1,F:0}[l];
+  return `<tr><td>${a.s}</td><td class="c">${g.r1}</td><td class="c">${g.r2}</td><td class="c">${g.ex}</td><td class="c">${t}</td><td class="c"><span class="badge ${l}">${l}</span></td></tr>`}).join('');
+ $('gpa').textContent='Баҳои миёнаи семестр (GPA): '+(pts/rows.length).toFixed(2);
+}
+</script>
+</body>
+</html>
