@@ -1,193 +1,875 @@
 <!DOCTYPE html>
-<html lang="tg">
+<html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Системаи электронии баҳогузории донишҷӯён</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ekopen.tjk — Склад</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <style>
-:root{--bg:#f3f5f9;--card:#fff;--ink:#1c2433;--mut:#5b6678;--pri:#2b4a9b;--ok:#1b7f4b;--bad:#b3261e;--line:#d5dbe6}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.45 "DejaVu Sans",Arial,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--pri);color:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
-header h1{font-size:18px;margin:0}
-header .who{font-size:14px;display:flex;gap:12px;align-items:center}
-nav{background:#fff;border-bottom:1px solid var(--line);padding:0 24px;display:flex;gap:4px}
-nav button{border:0;background:none;padding:12px 16px;font:inherit;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent}
-nav button.on{color:var(--pri);border-color:var(--pri);font-weight:700}
-main{max-width:1100px;margin:20px auto;padding:0 24px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
-.card h2{margin:0 0 12px;font-size:17px}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
-label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
-select,input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;min-width:150px}
-input[type=number]{min-width:0;width:90px}
-button.btn{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:9px 18px;font:inherit;cursor:pointer}
-table{border-collapse:collapse;width:100%}
-th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
-th{background:#eef1f8;font-size:13px}
-td.c,th.c{text-align:center}
-.msg{margin-top:10px;padding:9px 12px;border-radius:6px;font-size:14px}
-.msg.err{background:#fdecea;color:var(--bad)}.msg.ok{background:#e6f4ec;color:var(--ok)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
-.stat b{display:block;font-size:26px;color:var(--pri)}
-.badge{display:inline-block;min-width:28px;text-align:center;border-radius:5px;padding:2px 8px;font-weight:700;background:#eef1f8}
-.badge.F{background:#fdecea;color:var(--bad)}.badge.A{background:#e6f4ec;color:var(--ok)}
-#login{max-width:420px;margin:70px auto}
-.hint{font-size:13px;color:var(--mut)}
-.hidden{display:none}
-@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}}
+:root{
+  --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#222;
+  --border:#2e2e2e;--accent:#c8a96e;--accent2:#8fb3a0;
+  --accent3:#b07fc4;
+  --text:#e8e4dc;--muted:#666;--danger:#c0392b;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;}
+
+/* CONFIG */
+#config-screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;}
+.config-box{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:28px;width:100%;max-width:460px;}
+.config-box h2{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;}
+.config-box p{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:16px;line-height:1.8;}
+.config-steps{background:#111;border-radius:6px;padding:14px;margin-bottom:16px;counter-reset:step;}
+.config-steps li{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);line-height:2.2;list-style:none;counter-increment:step;padding-left:22px;position:relative;}
+.config-steps li::before{content:counter(step);position:absolute;left:0;color:var(--accent);font-weight:700;}
+.config-steps b{color:var(--text);}
+.config-steps a{color:var(--accent2);}
+.config-box label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);display:block;margin-bottom:5px;margin-top:13px;letter-spacing:1px;}
+.config-box input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:11px 13px;font-family:'IBM Plex Mono',monospace;font-size:13px;border-radius:4px;outline:none;}
+.config-box input:focus{border-color:var(--accent);}
+.config-box input::placeholder{color:#3a3a3a;}
+.btn-connect{width:100%;margin-top:20px;background:var(--accent);color:#111;border:none;padding:14px;font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:700;border-radius:5px;cursor:pointer;letter-spacing:1px;}
+.config-error{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--danger);margin-top:10px;display:none;line-height:1.6;}
+.config-saved{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent2);margin-top:8px;display:none;}
+.btn-reset-cfg{background:transparent;border:none;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;text-decoration:underline;margin-top:8px;}
+
+/* APP */
+#app{display:none;}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;color:var(--accent);}
+.logo span{color:var(--muted);font-size:10px;font-family:'IBM Plex Mono',monospace;letter-spacing:1px;display:block;margin-top:-4px;}
+.header-right{display:flex;align-items:center;gap:12px;}
+.sync-row{display:flex;align-items:center;gap:6px;}
+.online-dot{width:8px;height:8px;border-radius:50%;background:#555;transition:background 0.3s;flex-shrink:0;}
+.online-dot.on{background:var(--accent2);box-shadow:0 0 6px var(--accent2);}
+.online-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);}
+.stats{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);text-align:right;}
+.stats b{color:var(--accent);font-size:18px;display:block;}
+
+main{max-width:820px;margin:0 auto;padding:20px 16px 100px;}
+
+/* SECTION SWITCHER (День и ночь / Плиссе) */
+.section-switcher{display:flex;gap:0;margin-bottom:20px;border-radius:8px;overflow:hidden;border:1px solid var(--border);}
+.sec-btn{flex:1;padding:14px;text-align:center;cursor:pointer;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px;color:var(--muted);border:none;background:var(--surface);transition:all 0.2s;}
+.sec-btn.active-dn{background:var(--accent);color:#111;}
+.sec-btn.active-pl{background:var(--accent3);color:#fff;}
+
+/* MODE TABS */
+.mode-tabs{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:20px;overflow:hidden;}
+.mode-tab{flex:1;padding:12px;text-align:center;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);border:none;background:transparent;transition:all 0.2s;letter-spacing:1px;}
+.mode-tab.active{background:var(--accent);color:#111;font-weight:700;}
+
+/* LOADING */
+.loading{text-align:center;padding:60px 20px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);}
+.spinner{width:32px;height:32px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 16px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* SIZE SEARCH */
+.size-panel{background:var(--surface);border:1px solid var(--accent);border-radius:8px;padding:20px;margin-bottom:20px;}
+.size-panel h3{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--accent);margin-bottom:4px;}
+.size-hint{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:16px;}
+.size-inputs{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;}
+.size-field{display:flex;flex-direction:column;gap:4px;}
+.size-field label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;}
+.size-field input{width:86px;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 12px;font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:700;border-radius:4px;outline:none;text-align:center;}
+.size-field input:focus{border-color:var(--accent);}
+.size-field input::placeholder{color:#444;font-size:13px;font-weight:400;}
+.size-x{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--muted);padding-bottom:10px;}
+.btn-size-search{background:var(--accent);color:#111;border:none;padding:10px 22px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;border-radius:4px;cursor:pointer;white-space:nowrap;}
+.tol-info{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:16px;flex-wrap:wrap;}
+.tol-info span{color:var(--accent2);}
+
+/* RESULTS */
+.results-hdr{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.results-count{background:var(--accent2);color:#111;font-weight:700;padding:2px 10px;border-radius:10px;font-size:12px;}
+.match-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:8px;overflow:hidden;}
+.match-hdr{padding:13px 16px;display:flex;align-items:center;gap:12px;}
+.match-name{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:700;flex:1;}
+.match-list{padding:0 16px 14px;border-top:1px solid var(--border);}
+.match-piece{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #1e1e1e;flex-wrap:wrap;}
+.match-piece:last-child{border-bottom:none;}
+.match-sz{font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--accent);font-weight:700;min-width:95px;}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 10px;border-radius:10px;border:1px solid;white-space:nowrap;}
+.badge.exact{color:#7ec8a0;border-color:#7ec8a0;background:rgba(126,200,160,.08);}
+.badge.close{color:var(--accent);border-color:var(--accent);background:rgba(200,169,110,.08);}
+.match-diff{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);flex:1;}
+.btn-mark{background:transparent;border:1px solid var(--border);color:var(--muted);padding:5px 10px;font-family:'IBM Plex Mono',monospace;font-size:10px;border-radius:3px;cursor:pointer;white-space:nowrap;}
+.btn-mark:hover{border-color:var(--accent2);color:var(--accent2);}
+
+/* CATALOG */
+.search-bar{display:flex;gap:10px;margin-bottom:16px;}
+.search-bar input{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:12px 16px;font-family:'IBM Plex Mono',monospace;font-size:14px;border-radius:4px;outline:none;}
+.search-bar input:focus{border-color:var(--accent);}
+.search-bar input::placeholder{color:var(--muted);}
+.btn-add{background:var(--accent);color:#111;border:none;padding:12px 18px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;border-radius:4px;cursor:pointer;white-space:nowrap;}
+.btn-add.plisse{background:var(--accent3);}
+
+.ftabs{display:flex;gap:6px;margin-bottom:16px;}
+.ftab{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;transition:all 0.2s;}
+.ftab.active{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700;}
+.ftab.active.pl{background:var(--accent3);border-color:var(--accent3);color:#fff;}
+
+/* DN CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:8px;overflow:hidden;}
+.card:hover{border-color:#444;}
+.card.used-up{opacity:.4;}
+.card-hdr{display:flex;align-items:center;padding:13px 16px;cursor:pointer;gap:10px;}
+.mat-name{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:700;color:var(--text);flex:1;}
+.mat-name.struck{text-decoration:line-through;color:var(--muted);}
+.pbadge{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent2);background:rgba(143,179,160,.1);padding:3px 10px;border-radius:12px;white-space:nowrap;}
+.pbadge.empty{color:var(--muted);background:rgba(255,255,255,.04);}
+.chevron{color:var(--muted);font-size:12px;transition:transform 0.2s;}
+.card.open .chevron{transform:rotate(180deg);}
+.mat-photo{width:44px;height:44px;border-radius:4px;object-fit:cover;cursor:pointer;border:1px solid var(--border);flex-shrink:0;}
+.photo-ph{width:44px;height:44px;border-radius:4px;border:1px dashed #333;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0;color:#444;position:relative;overflow:hidden;}
+.photo-ph:hover{border-color:var(--accent);}
+.photo-ph input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0;}
+.psection{display:none;padding:0 16px 14px;border-top:1px solid var(--border);}
+.card.open .psection{display:block;}
+.piece-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1e1e1e;}
+.piece-row:last-of-type{border-bottom:none;}
+.piece-sz{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--accent);flex:1;}
+.piece-sz.struck{text-decoration:line-through;color:var(--muted);}
+.btn-use{background:transparent;border:1px solid var(--border);color:var(--muted);padding:4px 10px;font-family:'IBM Plex Mono',monospace;font-size:10px;border-radius:3px;cursor:pointer;}
+.btn-use:hover{border-color:var(--accent2);color:var(--accent2);}
+.btn-use.used{border-color:#333;color:#444;}
+.btn-use.used:hover{border-color:var(--danger);color:var(--danger);}
+.btn-del{background:transparent;border:none;color:#3a3a3a;cursor:pointer;font-size:14px;padding:4px;}
+.btn-del:hover{color:var(--danger);}
+.add-row{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+.add-row input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 12px;font-family:'IBM Plex Mono',monospace;font-size:13px;border-radius:4px;outline:none;}
+.add-row input:focus{border-color:var(--accent);}
+.add-row input::placeholder{color:#444;}
+.btn-ok{background:var(--accent2);color:#111;border:none;padding:8px 14px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;border-radius:4px;cursor:pointer;}
+.card-actions{display:flex;margin-top:12px;}
+.btn-delmat{background:transparent;border:1px solid #2a2a2a;color:#444;padding:6px 12px;font-family:'IBM Plex Mono',monospace;font-size:10px;border-radius:3px;cursor:pointer;margin-left:auto;}
+.btn-delmat:hover{border-color:var(--danger);color:var(--danger);}
+.sec-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.empty{text-align:center;padding:60px 20px;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:13px;}
+
+/* PLISSE CARDS */
+.pl-card{background:var(--surface);border:1px solid rgba(176,127,196,0.3);border-radius:6px;margin-bottom:8px;overflow:hidden;}
+.pl-card:hover{border-color:rgba(176,127,196,0.5);}
+.pl-card-hdr{display:flex;align-items:center;padding:13px 16px;cursor:pointer;gap:10px;}
+.pl-name{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:700;color:var(--text);flex:1;}
+.pl-total-badge{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent3);background:rgba(176,127,196,0.1);padding:3px 10px;border-radius:12px;white-space:nowrap;}
+.pl-total-badge.zero{color:var(--muted);background:rgba(255,255,255,.04);}
+.pl-chevron{color:var(--muted);font-size:12px;transition:transform 0.2s;}
+.pl-card.open .pl-chevron{transform:rotate(180deg);}
+.pl-photo{width:44px;height:44px;border-radius:4px;object-fit:cover;cursor:pointer;border:1px solid var(--border);flex-shrink:0;}
+.pl-photo-ph{width:44px;height:44px;border-radius:4px;border:1px dashed #333;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0;color:#444;position:relative;overflow:hidden;}
+.pl-photo-ph:hover{border-color:var(--accent3);}
+.pl-photo-ph input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0;}
+.pl-section{display:none;padding:0 16px 14px;border-top:1px solid var(--border);}
+.pl-card.open .pl-section{display:block;}
+.pl-loc-group{margin-top:10px;}
+.pl-loc-title{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;padding:8px 0 4px;}
+.pl-code-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #1e1e1e;flex-wrap:wrap;}
+.pl-code-row:last-of-type{border-bottom:none;}
+.pl-code-label{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--accent3);font-weight:700;}
+.pl-loc-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:8px;white-space:nowrap;}
+.pl-loc-tag.office{color:#7fb0e8;background:rgba(127,176,232,0.12);}
+.pl-loc-tag.home{color:#e8c07f;background:rgba(232,192,127,0.12);}
+.pl-code-spacer{flex:1;}
+.pl-controls{display:flex;align-items:center;gap:6px;}
+.pl-btn{width:28px;height:28px;border-radius:50%;border:1px solid rgba(176,127,196,0.4);background:transparent;color:var(--accent3);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;line-height:1;flex-shrink:0;}
+.pl-btn:hover{background:rgba(176,127,196,0.15);border-color:var(--accent3);}
+.pl-boxes-val{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:700;color:var(--text);min-width:30px;text-align:center;}
+.pl-boxes-val.zero{color:var(--muted);}
+.pl-unit-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);min-width:28px;}
+.pl-del-code{background:transparent;border:none;color:#3a3a3a;cursor:pointer;font-size:13px;padding:4px;}
+.pl-del-code:hover{color:var(--danger);}
+.pl-add-row{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap;align-items:center;}
+.pl-add-row input,.pl-add-row select{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 10px;font-family:'IBM Plex Mono',monospace;font-size:13px;border-radius:4px;outline:none;text-align:center;}
+.pl-add-row input:focus,.pl-add-row select:focus{border-color:var(--accent3);}
+.pl-add-row input::placeholder{color:#444;}
+.pl-add-row .inp-code{width:70px;}
+.pl-add-row .inp-boxes{width:55px;}
+.pl-add-row .sel-unit{width:70px;text-align:left;}
+.pl-add-row .sel-loc{width:90px;text-align:left;}
+.pl-add-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);}
+.btn-ok-pl{background:var(--accent3);color:#fff;border:none;padding:8px 14px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;border-radius:4px;cursor:pointer;}
+.pl-card-actions{display:flex;margin-top:12px;}
+.btn-del-plmat{background:transparent;border:1px solid #2a2a2a;color:#444;padding:6px 12px;font-family:'IBM Plex Mono',monospace;font-size:10px;border-radius:3px;cursor:pointer;margin-left:auto;}
+.btn-del-plmat:hover{border-color:var(--danger);color:var(--danger);}
+
+/* LIGHTBOX */
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:300;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.lightbox.open{display:flex;}
+.lightbox img{max-width:95vw;max-height:85vh;object-fit:contain;border-radius:6px;}
+.lb-close{position:absolute;top:20px;right:24px;font-size:36px;color:#fff;cursor:pointer;opacity:.6;}
+.lb-close:hover{opacity:1;}
+.lb-name{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--accent);}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;align-items:center;justify-content:center;padding:20px;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:24px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;}
+.modal h2{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;color:var(--accent);margin-bottom:16px;}
+.modal h2.pl{color:var(--accent3);}
+.modal label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);display:block;margin-bottom:5px;margin-top:12px;letter-spacing:1px;}
+.modal input[type=text],.modal input[type=number]{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 13px;font-family:'IBM Plex Mono',monospace;font-size:14px;border-radius:4px;outline:none;}
+.modal input:focus{border-color:var(--accent);}
+.modal input::placeholder{color:#444;}
+.modal-hint{font-size:11px;color:var(--muted);margin-top:5px;font-style:italic;}
+.modal-btns{display:flex;gap:10px;margin-top:20px;}
+.btn-cancel{flex:1;background:transparent;border:1px solid var(--border);color:var(--muted);padding:10px;font-family:'IBM Plex Mono',monospace;font-size:13px;border-radius:4px;cursor:pointer;}
+.btn-save{flex:2;background:var(--accent);color:#111;border:none;padding:10px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;border-radius:4px;cursor:pointer;}
+.btn-save.pl{background:var(--accent3);color:#fff;}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--accent2);color:var(--accent2);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:10px 22px;border-radius:20px;z-index:500;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
+
+@media(max-width:480px){.mat-name{font-size:13px;}.modal{padding:18px;}.size-field input{width:76px;}}
 </style>
 </head>
 <body>
-<div id="login" class="card">
-  <h2>Воридшавӣ ба система</h2>
-  <div class="row" style="flex-direction:column;align-items:stretch">
-    <label>Номи корбар<input id="user" value="muallim1"></label>
-    <label>Парол<input id="pass" type="password" value="1234"></label>
-    <label>Нақш
-      <select id="roleSel">
-        <option value="teacher1">Муаллим 1 (Пойгоҳи додаҳо)</option>
-        <option value="teacher2">Муаллим 2 (Барномасозии веб)</option>
-        <option value="student">Донишҷӯ</option>
-        <option value="head">Роҳбарият</option>
-      </select></label>
-    <button class="btn" id="loginBtn">Ворид шудан</button>
+
+<!-- CONFIG -->
+<div id="config-screen">
+  <div class="config-box">
+    <h2>ПОДКЛЮЧЕНИЕ К БАЗЕ</h2>
+    <p>Вставь данные из Firebase — все устройства будут видеть один склад в реальном времени.</p>
+    <div class="config-steps">
+      <li>Зайди на <a href="https://firebase.google.com" target="_blank">firebase.google.com</a></li>
+      <li>Открой проект <b>ekopen-sklad</b></li>
+      <li>Скопируй <b>apiKey</b> и <b>projectId</b> и вставь ниже</li>
+    </div>
+    <label>API KEY</label>
+    <input type="text" id="cfg-api" placeholder="AIzaSy...">
+    <label>PROJECT ID</label>
+    <input type="text" id="cfg-proj" placeholder="ekopen-sklad">
+    <div id="cfg-error" class="config-error"></div>
+    <div id="cfg-saved" class="config-saved">✓ Используем сохранённые данные</div>
+    <button class="btn-connect" onclick="doConnect()">🔗 ПОДКЛЮЧИТЬСЯ</button>
+    <div><button class="btn-reset-cfg" onclick="resetConfig()">Сбросить сохранённые данные</button></div>
   </div>
-  <p class="hint">Версияи намунавӣ: ҳисобҳои озмоишӣ, маълумот сохта аст.</p>
 </div>
 
-<div id="app" class="hidden">
-<header><h1>Системаи электронии баҳогузории донишҷӯён</h1>
-<div class="who"><span id="whoName"></span><button class="btn" id="reset" style="background:#1d3475">Аз нав оғоз кардан</button><button class="btn" id="logout" style="background:#1d3475">Баромад</button></div></header>
-<nav id="nav"></nav>
-<main>
-  <section id="v-journal">
-    <div class="card">
-      <h2>Журнали баҳогузорӣ</h2>
-      <div class="row">
-        <label>Гурӯҳ ва фан<select id="assign"></select></label>
-        <label>Ҷустуҷӯ аз рӯи насаб<input id="searchJ" placeholder="Насаб..."></label>
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="logo">ekopen.tjk <span>СКЛАД ОСТАТКОВ</span></div>
+    <div class="header-right">
+      <div class="sync-row">
+        <div class="online-dot" id="dot"></div>
+        <span class="online-label" id="dot-label">...</span>
       </div>
-      <table><thead><tr><th>№</th><th>Номи донишҷӯ</th><th class="c">Рейтинги 1 (0–30)</th><th class="c">Рейтинги 2 (0–30)</th><th class="c">Имтиҳон (0–40)</th><th class="c">Ҷамъ</th><th class="c">Баҳо</th></tr></thead><tbody id="jbody"></tbody></table>
-      <div class="row" style="margin-top:14px"><button class="btn" id="save">Сабт кардан</button></div>
-      <div id="msg"></div>
+      <div class="stats"><b id="total">0</b>позиций</div>
     </div>
-  </section>
-  <section id="v-report" class="hidden">
-    <div class="stats" id="stats"></div>
-    <div class="card">
-      <h2>Ҳисоботи гурӯҳӣ</h2>
-      <div class="row">
-        <label>Гурӯҳ<select id="groupFilter"><option value="">Ҳамаи гурӯҳҳо</option></select></label>
-        <label>Ҷустуҷӯ аз рӯи насаб<input id="searchR" placeholder="Насаб..."></label>
+  </header>
+
+  <main>
+    <!-- SECTION SWITCHER -->
+    <div class="section-switcher">
+      <button class="sec-btn active-dn" id="btn-dn" onclick="setSection('dn')">🌗 ДЕНЬ И НОЧЬ</button>
+      <button class="sec-btn" id="btn-pl" onclick="setSection('pl')">🪗 ПЛИССЕ</button>
+    </div>
+
+    <!-- ══════════ ДЕНЬ И НОЧЬ ══════════ -->
+    <div id="section-dn">
+      <div class="mode-tabs">
+        <button class="mode-tab active" onclick="setMode('cat',this)">📋 КАТАЛОГ</button>
+        <button class="mode-tab" onclick="setMode('sz',this)">📐 ПО РАЗМЕРУ</button>
       </div>
-      <table><thead><tr><th>Донишҷӯ</th><th>Гурӯҳ</th><th>Фан</th><th class="c">Ҷамъ</th><th class="c">Баҳо</th></tr></thead><tbody id="rbody"></tbody></table>
+
+      <div id="cat-view">
+        <div class="search-bar">
+          <input type="text" id="search" placeholder="Поиск по названию..." oninput="renderCat()">
+          <button class="btn-add" onclick="openDnModal()">+ Добавить</button>
+        </div>
+        <div class="ftabs">
+          <button class="ftab active" onclick="setFilter('all',this)">Все</button>
+          <button class="ftab" onclick="setFilter('avail',this)">Есть остатки</button>
+          <button class="ftab" onclick="setFilter('used',this)">Использованы</button>
+        </div>
+        <div id="cat-list"><div class="loading"><div class="spinner"></div>Подключение к базе...</div></div>
+      </div>
+
+      <div id="sz-view" style="display:none">
+        <div class="size-panel">
+          <h3>ПОИСК ПО РАЗМЕРУ</h3>
+          <p class="size-hint">Введи размер клиента — найдём подходящие остатки на складе</p>
+          <div class="size-inputs">
+            <div class="size-field"><label>ШИРИНА (м)</label><input type="text" id="sw" placeholder="1.50"></div>
+            <div class="size-x">×</div>
+            <div class="size-field"><label>ВЫСОТА (м)</label><input type="text" id="sh" placeholder="1.50"></div>
+            <button class="btn-size-search" onclick="doSearch()">🔍 Найти</button>
+          </div>
+          <div class="tol-info">
+            <div>Ширина: точно или <span>до +15 см</span> шире</div>
+            <div>Высота: точно или <span>до +40 см</span> длиннее</div>
+            <div style="color:#444">Меньше нужного — не показывает</div>
+          </div>
+        </div>
+        <div id="sz-results"></div>
+      </div>
     </div>
-  </section>
-  <section id="v-mine" class="hidden">
-    <div class="card">
-      <h2>Баҳоҳои ман</h2>
-      <table><thead><tr><th>Фан</th><th class="c">Рейтинги 1</th><th class="c">Рейтинги 2</th><th class="c">Имтиҳон</th><th class="c">Ҷамъ</th><th class="c">Баҳо</th></tr></thead><tbody id="mbody"></tbody></table>
-      <p class="hint" id="gpa"></p>
+
+    <!-- ══════════ ПЛИССЕ ══════════ -->
+    <div id="section-pl" style="display:none">
+      <div class="search-bar">
+        <input type="text" id="pl-search" placeholder="Поиск плиссе..." oninput="renderPlisse()">
+        <button class="btn-add plisse" onclick="openPlModal()">+ Добавить</button>
+      </div>
+      <div class="ftabs">
+        <button class="ftab pl active" onclick="setPlLocFilter('all',this)">Все</button>
+        <button class="ftab pl" onclick="setPlLocFilter('office',this)">🏢 Офис</button>
+        <button class="ftab pl" onclick="setPlLocFilter('home',this)">🏠 Дома</button>
+      </div>
+      <div id="pl-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
     </div>
-  </section>
-</main>
+  </main>
 </div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lb" onclick="closeLb()">
+  <span class="lb-close">✕</span>
+  <img id="lb-img" src="" alt="">
+  <div class="lb-name" id="lb-name"></div>
+</div>
+
+<!-- Modal День и ночь -->
+<div class="modal-bg" id="modal-dn">
+  <div class="modal">
+    <h2>НОВЫЙ МАТЕРИАЛ</h2>
+    <label>НАЗВАНИЕ</label>
+    <input type="text" id="m-name" placeholder="Blackout 02">
+    <label>ФОТО (необязательно)</label>
+    <div style="border:1px dashed var(--border);border-radius:6px;padding:14px;text-align:center;position:relative;overflow:hidden;cursor:pointer;">
+      <input type="file" accept="image/*" id="m-photo" style="position:absolute;inset:0;opacity:0;cursor:pointer;" onchange="prevPhoto(this)">
+      <div id="photo-txt" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);">📷 Нажми чтобы выбрать фото</div>
+      <img id="photo-prev" style="display:none;width:100%;max-height:130px;object-fit:cover;border-radius:4px;margin-top:8px;" src="" alt="">
+    </div>
+    <label>ПЕРВЫЙ ОСТАТОК (необязательно)</label>
+    <input type="text" id="m-piece" placeholder="1.60×1.90">
+    <p class="modal-hint">Формат: ширина × высота (точка или запятая)</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeDnModal()">Отмена</button>
+      <button class="btn-save" onclick="saveDn()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Плиссе -->
+<div class="modal-bg" id="modal-pl">
+  <div class="modal">
+    <h2 class="pl">НОВОЕ ПЛИССЕ</h2>
+    <label>НАЗВАНИЕ (коллекция)</label>
+    <input type="text" id="pl-name" placeholder="Lizbon">
+    <label>ФОТО (необязательно)</label>
+    <div style="border:1px dashed var(--border);border-radius:6px;padding:14px;text-align:center;position:relative;overflow:hidden;cursor:pointer;">
+      <input type="file" accept="image/*" id="pl-photo" style="position:absolute;inset:0;opacity:0;cursor:pointer;" onchange="prevPlPhoto(this)">
+      <div id="pl-photo-txt" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);">📷 Нажми чтобы выбрать фото</div>
+      <img id="pl-photo-prev" style="display:none;width:100%;max-height:130px;object-fit:cover;border-radius:4px;margin-top:8px;" src="" alt="">
+    </div>
+    <p class="modal-hint">Коды и количество коробок добавишь после создания</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closePlModal()">Отмена</button>
+      <button class="btn-save pl" onclick="savePl()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
-const MAX={r1:30,r2:30,ex:40}, ADMIT=25, PASS=50;
-const groups=['ИТ-41','ИТ-42'];
-const subjects=['Пойгоҳи додаҳо','Барномасозии веб'];
-const students=[
- {id:1,name:'Раҳимов Сорбон',g:'ИТ-41'},{id:2,name:'Каримова Нигина',g:'ИТ-41'},
- {id:3,name:'Назаров Фирӯз',g:'ИТ-41'},{id:4,name:'Саидова Зарина',g:'ИТ-41'},
- {id:5,name:'Шарипов Далер',g:'ИТ-41'},{id:6,name:'Ҳакимова Мехрубон',g:'ИТ-41'},
- {id:7,name:'Одинаев Баҳром',g:'ИТ-42'},{id:8,name:'Юсупова Дилафрӯз',g:'ИТ-42'},
- {id:9,name:'Мирзоев Рустам',g:'ИТ-42'},{id:10,name:'Қурбонова Парвина',g:'ИТ-42'}];
-const assigns=[];groups.forEach(g=>subjects.forEach(s=>assigns.push({id:assigns.length+1,g,s})));
-const grades={};
-function seed(){
- const v=[[27,26,34],[25,28,38],[18,20,22],[29,27,39],[12,10,''],[24,25,30],[26,24,31],[28,29,36],[15,14,'' ],[22,23,28]];
- students.forEach((st,i)=>assigns.filter(a=>a.g===st.g).forEach((a,k)=>{
-   const b=v[i]; grades[st.id+'_'+a.id]={r1:b[0]-k,r2:b[1]-k,ex:b[2]===''?'':b[2]-k*2};}));
+var db = null;
+var dnMaterials = [];
+var plMaterials = [];
+var openCards = new Set();
+var currentFilter = 'all';
+var currentMode = 'cat';
+var currentSection = 'dn';
+var unsubDn = null, unsubPl = null;
+
+// ── CONFIG ────────────────────────────────────────────────────────
+function doConnect() {
+  var apiKey = document.getElementById('cfg-api').value.trim();
+  var projId = document.getElementById('cfg-proj').value.trim();
+  if (!apiKey || !projId) { showCfgErr('Заполни оба поля'); return; }
+  try {
+    var cfg = { apiKey:apiKey, authDomain:projId+'.firebaseapp.com', projectId:projId };
+    var app;
+    try { app = firebase.app(); } catch(e) { app = firebase.initializeApp(cfg); }
+    db = firebase.firestore();
+    localStorage.setItem('ekopen_fb2', JSON.stringify({apiKey:apiKey,projectId:projId}));
+    showApp();
+  } catch(e) { showCfgErr('Ошибка: '+e.message); }
 }
-seed();
-const KEY='bahoguzori-demo-grades-v1';
-try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved)Object.assign(grades,saved)}catch(e){}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(grades));return true}catch(e){return false}}
-function total(g){return (+g.r1||0)+(+g.r2||0)+(+g.ex||0)}
-function letter(t){return t>=90?'A':t>=80?'B':t>=65?'C':t>=50?'D':'F'}
-function validate(g){
- const e=[],names={r1:'Рейтинги 1',r2:'Рейтинги 2',ex:'Имтиҳон'};
- for(const k of ['r1','r2','ex']){
-  const v=g[k]; if(v===''||v==null) continue;
-  const n=Number(v);
-  if(!isFinite(n)) e.push(names[k]+': арзиш бояд рақам бошад.');
-  else if(n<0) e.push(names[k]+': арзиши манфӣ иҷозат нест.');
-  else if(n>MAX[k]) e.push(names[k]+': аз '+MAX[k]+' зиёд буда наметавонад.');
- }
- if(g.ex!==''&&g.ex!=null&&((+g.r1||0)+(+g.r2||0))<ADMIT) e.push('Ба имтиҳон роҳ дода намешавад: ҷамъи рейтингҳо камтар аз '+ADMIT+'.');
- return e;
+function showCfgErr(msg) {
+  var el=document.getElementById('cfg-error');
+  el.textContent='❌ '+msg; el.style.display='block';
 }
-let role=null,user=null,mySubject=null;
-const $=id=>document.getElementById(id);
-function show(v){['journal','report','mine'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));
- [...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- if(v==='journal')renderJournal(); if(v==='report')renderReport(); if(v==='mine')renderMine();}
-function buildNav(){
- const items=role==='teacher'?[['journal','Журнал'],['report','Ҳисобот']]:role==='head'?[['report','Ҳисобот']]:[['mine','Баҳоҳои ман']];
- $('nav').innerHTML='';items.forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.onclick=()=>show(v);$('nav').appendChild(b)});
- show(items[0][0]);
+function resetConfig() {
+  localStorage.removeItem('ekopen_fb2');
+  document.getElementById('cfg-api').value='';
+  document.getElementById('cfg-proj').value='';
+  document.getElementById('cfg-saved').style.display='none';
+  document.getElementById('cfg-error').style.display='none';
 }
-$('loginBtn').onclick=()=>{
- const rv=$('roleSel').value;user=$('user').value;
- role=rv.startsWith('teacher')?'teacher':rv;mySubject=rv==='teacher1'?subjects[0]:rv==='teacher2'?subjects[1]:null;
- $('assign').innerHTML=assigns.filter(a=>!mySubject||a.s===mySubject).map(a=>`<option value="${a.id}">${a.g} · ${a.s}</option>`).join('');
- $('login').classList.add('hidden');$('app').classList.remove('hidden');
- $('whoName').textContent={teacher:'Муаллим: '+mySubject,student:'Донишҷӯ: Каримова Нигина',head:'Роҳбарият'}[role]; buildNav();};
-$('reset').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
-$('logout').onclick=()=>{$('app').classList.add('hidden');$('login').classList.remove('hidden')};
-$('assign').onchange=renderJournal;$('searchJ').oninput=renderJournal;
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function renderJournal(){
- const a=assigns.find(x=>x.id==$('assign').value),q=$('searchJ').value.trim().toLowerCase();
- const rows=students.filter(s=>s.g===a.g&&s.name.toLowerCase().includes(q));
- $('jbody').innerHTML=rows.map((s,i)=>{const g=grades[s.id+'_'+a.id]||{r1:'',r2:'',ex:''},t=total(g),l=letter(t);
-  const dis=role!=='teacher'?'disabled':'';
-  return `<tr><td>${i+1}</td><td>${esc(s.name)}</td>`+['r1','r2','ex'].map(k=>`<td class="c"><input type="number" id="${k}-${s.id}" value="${g[k]}" ${dis}></td>`).join('')+
-  `<td class="c" id="total-${s.id}">${t}</td><td class="c"><span class="badge ${l}" id="letter-${s.id}">${l}</span></td></tr>`}).join('');
- rows.forEach(s=>['r1','r2','ex'].forEach(k=>$(k+'-'+s.id).oninput=()=>liveRow(s.id)));
+(function(){
+  var saved=null;
+  try{saved=JSON.parse(localStorage.getItem('ekopen_fb2')||'null');}catch(e){}
+  if(saved&&saved.apiKey&&saved.projectId){
+    document.getElementById('cfg-api').value=saved.apiKey;
+    document.getElementById('cfg-proj').value=saved.projectId;
+    document.getElementById('cfg-saved').style.display='block';
+    setTimeout(doConnect,300);
+  }
+})();
+
+// ── SHOW APP ──────────────────────────────────────────────────────
+function showApp() {
+  document.getElementById('config-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  startListenDn();
+  startListenPl();
 }
-function readRow(id){return{r1:$('r1-'+id).value,r2:$('r2-'+id).value,ex:$('ex-'+id).value}}
-function liveRow(id){const t=total(readRow(id));$('total-'+id).textContent=t;const l=letter(t);const b=$('letter-'+id);b.textContent=l;b.className='badge '+l}
-$('save').onclick=()=>{
- if(role!=='teacher'){setMsg(['Ҳуқуқи таҳрир надоред.'],false);return}
- const a=assigns.find(x=>x.id==$('assign').value);const errs=[],upd={};
- if(mySubject&&a.s!==mySubject){setMsg(['Ин фан ба шумо тааллуқ надорад.'],false);return}
- students.filter(s=>s.g===a.g&&$('r1-'+s.id)).forEach(s=>{const g=readRow(s.id),e=validate(g);
-  if(e.length)errs.push(s.name+' — '+e.join(' '));else upd[s.id+'_'+a.id]=g});
- if(errs.length){setMsg(errs,false);return}
- Object.assign(grades,upd);
- setMsg([persist()?'Баҳоҳо бо муваффақият сабт шуданд ва дар браузер нигоҳ дошта шуданд.':'Баҳоҳо сабт шуданд, аммо браузер нигоҳдориро иҷозат намедиҳад.'],true);
-};
-function setMsg(a,ok){$('msg').innerHTML=a.map(x=>`<div class="msg ${ok?'ok':'err'}">${esc(x)}</div>`).join('')}
-$('groupFilter').innerHTML+=groups.map(g=>`<option>${g}</option>`).join('');
-$('groupFilter').onchange=renderReport;$('searchR').oninput=renderReport;
-function renderReport(){
- const gf=$('groupFilter').value,q=$('searchR').value.trim().toLowerCase();const rows=[];
- students.forEach(s=>{if(gf&&s.g!==gf)return;if(!s.name.toLowerCase().includes(q))return;
-  assigns.filter(a=>a.g===s.g).forEach(a=>{const g=grades[s.id+'_'+a.id];if(!g)return;rows.push({s,a,t:total(g)})})});
- $('rbody').innerHTML=rows.map(r=>{const l=letter(r.t);return `<tr><td>${esc(r.s.name)}</td><td>${r.s.g}</td><td>${r.a.s}</td><td class="c">${r.t}</td><td class="c"><span class="badge ${l}">${l}</span></td></tr>`}).join('');
- const n=rows.length,avg=n?rows.reduce((x,r)=>x+r.t,0)/n:0,ps=rows.filter(r=>r.t>=PASS).length;
- $('stats').innerHTML=[['Сабтҳо',n],['Баҳои миёна',avg.toFixed(1)],['Гузаштагон',ps],['Фоизи гузаштагон',(n?Math.round(ps*100/n):0)+'%']].map(([k,v])=>`<div class="stat">${k}<b>${v}</b></div>`).join('');
+
+function startListenDn() {
+  if(unsubDn) unsubDn();
+  unsubDn = db.collection('materials').onSnapshot(function(snap){
+    dnMaterials = snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+    dnMaterials.sort(function(a,b){return (b.createdAt?b.createdAt.seconds:0)-(a.createdAt?a.createdAt.seconds:0);});
+    setOnline(true);
+    renderCat();
+    updateTotal();
+  }, function(err){
+    setOnline(false);
+    showCfgErr('Ошибка: '+err.message);
+    document.getElementById('config-screen').style.display='flex';
+    document.getElementById('app').style.display='none';
+  });
 }
-function renderMine(){
- const me=students.find(s=>s.id===2);const rows=assigns.filter(a=>a.g===me.g);let pts=0;
- $('mbody').innerHTML=rows.map(a=>{const g=grades[me.id+'_'+a.id],t=total(g),l=letter(t);pts+={A:4,B:3,C:2,D:1,F:0}[l];
-  return `<tr><td>${a.s}</td><td class="c">${g.r1}</td><td class="c">${g.r2}</td><td class="c">${g.ex}</td><td class="c">${t}</td><td class="c"><span class="badge ${l}">${l}</span></td></tr>`}).join('');
- $('gpa').textContent='Баҳои миёнаи семестр (GPA): '+(pts/rows.length).toFixed(2);
+
+function startListenPl() {
+  if(unsubPl) unsubPl();
+  unsubPl = db.collection('plisse').onSnapshot(function(snap){
+    plMaterials = snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+    plMaterials.sort(function(a,b){return (b.createdAt?b.createdAt.seconds:0)-(a.createdAt?a.createdAt.seconds:0);});
+    renderPlisse();
+    updateTotal();
+  });
 }
+
+function setOnline(on) {
+  document.getElementById('dot').className='online-dot'+(on?' on':'');
+  document.getElementById('dot-label').textContent=on?'В сети':'Нет связи';
+}
+
+function updateTotal() {
+  var dn = dnMaterials.filter(function(m){return (m.pieces||[]).some(function(p){return !p.used;});}).length;
+  var pl = plMaterials.filter(function(m){return (m.codes||[]).some(function(c){return (c.qty!==undefined?c.qty:c.boxes||0)>0;});}).length;
+  document.getElementById('total').textContent = dn+pl;
+}
+
+// ── SECTION SWITCH ────────────────────────────────────────────────
+function setSection(sec) {
+  currentSection = sec;
+  document.getElementById('section-dn').style.display = sec==='dn'?'block':'none';
+  document.getElementById('section-pl').style.display = sec==='pl'?'block':'none';
+  document.getElementById('btn-dn').className = 'sec-btn'+(sec==='dn'?' active-dn':'');
+  document.getElementById('btn-pl').className = 'sec-btn'+(sec==='pl'?' active-pl':'');
+}
+
+// ── MODE (DN) ─────────────────────────────────────────────────────
+function setMode(mode, btn) {
+  currentMode=mode;
+  document.querySelectorAll('.mode-tab').forEach(function(t){t.classList.remove('active');});
+  btn.classList.add('active');
+  document.getElementById('cat-view').style.display=mode==='cat'?'block':'none';
+  document.getElementById('sz-view').style.display=mode==='sz'?'block':'none';
+}
+function setFilter(f,btn) {
+  currentFilter=f;
+  document.querySelectorAll('.ftab').forEach(function(t){t.classList.remove('active');});
+  btn.classList.add('active');
+  renderCat();
+}
+
+// ── PARSE SIZE ────────────────────────────────────────────────────
+function parseSize(str) {
+  if(!str) return null;
+  var norm=str.toString().replace(/\s/g,'');
+  var sep=norm.search(/[×xX*|]/);
+  if(sep===-1) return null;
+  var rw=norm.slice(0,sep).replace(',','.');
+  var rh=norm.slice(sep+1).replace(',','.');
+  var w=parseFloat(rw),h=parseFloat(rh);
+  if(isNaN(w)||isNaN(h)||w<=0||h<=0) return null;
+  if(!rw.includes('.')&&w>10) w/=100;
+  if(!rh.includes('.')&&h>10) h/=100;
+  return {w:w,h:h};
+}
+
+// ── SIZE SEARCH ───────────────────────────────────────────────────
+function doSearch() {
+  var wN=parseFloat(document.getElementById('sw').value.replace(',','.'));
+  var hN=parseFloat(document.getElementById('sh').value.replace(',','.'));
+  var el=document.getElementById('sz-results');
+  if(isNaN(wN)||isNaN(hN)||wN<=0||hN<=0){
+    el.innerHTML='<div class="loading">⚠️ Введи ширину и высоту</div>'; return;
+  }
+  var WT=0.15,HT=0.40,res=[];
+  dnMaterials.forEach(function(mat){
+    (mat.pieces||[]).forEach(function(p,pi){
+      if(p.used) return;
+      var sz=parseSize(p.size); if(!sz) return;
+      var dW=sz.w-wN,dH=sz.h-hN;
+      if(dW<-0.001||dH<-0.001) return;
+      if(dW>WT+0.001||dH>HT+0.001) return;
+      res.push({matName:mat.name,matId:mat.id,photo:mat.photo||null,size:p.size,pi:pi,exact:dW<0.005&&dH<0.005,dW:dW,dH:dH});
+    });
+  });
+  res.sort(function(a,b){return a.exact===b.exact?(a.dW+a.dH)-(b.dW+b.dH):a.exact?-1:1;});
+  if(!res.length){
+    el.innerHTML='<div class="loading">🔍 Подходящих остатков нет<br><span style="font-size:11px;color:#555">Нужно: '+wN.toFixed(2)+'м × '+hN.toFixed(2)+'м</span></div>';
+    return;
+  }
+  var byMat={};
+  res.forEach(function(r){
+    if(!byMat[r.matId]) byMat[r.matId]={name:r.matName,id:r.matId,photo:r.photo,pieces:[]};
+    byMat[r.matId].pieces.push(r);
+  });
+  var html='<div class="results-hdr"><span>ПОДХОДЯЩИЕ ОСТАТКИ</span><span class="results-count">'+res.length+' шт. / '+Object.keys(byMat).length+' цветов</span></div>';
+  Object.values(byMat).forEach(function(mat){
+    var ph=mat.photo?'<img src="'+mat.photo+'" style="width:44px;height:44px;border-radius:4px;object-fit:cover;cursor:pointer;border:1px solid var(--border);flex-shrink:0;" onclick="openLb(\''+mat.photo.replace(/'/g,"\\'")+"','"+mat.name.replace(/'/g,"\\'")+'\');">':'';
+    html+='<div class="match-card"><div class="match-hdr">'+ph+'<span class="match-name">'+mat.name+'</span><span class="pbadge">'+mat.pieces.length+' шт.</span></div><div class="match-list">';
+    mat.pieces.forEach(function(r){
+      var wT=r.dW<0.005?'точно':'+'+Math.round(r.dW*100)+'см';
+      var hT=r.dH<0.005?'точно':'+'+Math.round(r.dH*100)+'см';
+      html+='<div class="match-piece"><span class="match-sz">'+r.size+'</span><span class="badge '+(r.exact?'exact':'close')+'">'+(r.exact?'✓ точный':'≈ подходит')+'</span><span class="match-diff">ш:'+wT+' / в:'+hT+'</span><button class="btn-mark" onclick="markUsed(\''+r.matId+'\','+r.pi+')">✓ использован</button></div>';
+    });
+    html+='</div></div>';
+  });
+  el.innerHTML=html;
+}
+
+function markUsed(matId,pi){
+  var m=dnMaterials.find(function(x){return x.id===matId;});
+  if(!m) return;
+  var pieces=JSON.parse(JSON.stringify(m.pieces||[]));
+  pieces[pi].used=true;
+  db.collection('materials').doc(matId).update({pieces:pieces}).then(function(){showToast('Отмечен как использованный');doSearch();});
+}
+
+// ── DN CATALOG ────────────────────────────────────────────────────
+function renderCat() {
+  var q=document.getElementById('search').value.toLowerCase().trim();
+  var list=document.getElementById('cat-list');
+  var f=dnMaterials.filter(function(m){
+    if(q&&!m.name.toLowerCase().includes(q)) return false;
+    var p=m.pieces||[];
+    if(currentFilter==='avail') return p.some(function(x){return !x.used;});
+    if(currentFilter==='used') return p.length>0&&p.every(function(x){return x.used;});
+    return true;
+  });
+  if(!f.length){list.innerHTML='<div class="empty">📦<br>Ничего не найдено</div>';return;}
+  var yes=f.filter(function(m){var p=m.pieces||[];return p.some(function(x){return !x.used;})||!p.length;});
+  var no=f.filter(function(m){var p=m.pieces||[];return p.length>0&&p.every(function(x){return x.used;});});
+  var html='';
+  yes.forEach(function(m){html+=cardHTML(m);});
+  if(no.length){html+='<div class="sec-label">Использованы</div>';no.forEach(function(m){html+=cardHTML(m);});}
+  list.innerHTML=html;
+  openCards.forEach(function(id){var el=document.querySelector('[data-id="'+id+'"]');if(el)el.classList.add('open');});
+}
+
+function cardHTML(m){
+  var pieces=m.pieces||[];
+  var active=pieces.filter(function(p){return !p.used;});
+  var allUsed=pieces.length>0&&pieces.every(function(p){return p.used;});
+  var sid=m.id.replace(/['"]/g,'');
+  var sname=m.name.replace(/'/g,"\\'");
+  var photoEl=m.photo
+    ?'<img class="mat-photo" src="'+m.photo+'" onclick="event.stopPropagation();openLb(\''+m.photo.replace(/'/g,"\\'")+"','"+sname+'\');">'
+    :'<div class="photo-ph" onclick="event.stopPropagation();">📷<input type="file" accept="image/*" onchange="uploadDnPhoto(\''+sid+'\',this)"></div>';
+  var pHTML=pieces.map(function(p,pi){
+    return '<div class="piece-row"><span class="piece-sz'+(p.used?' struck':'')+'">'+p.size+'</span>'
+      +'<button class="btn-use'+(p.used?' used':'')+'" onclick="toggleUse(\''+sid+'\','+pi+')">'+(p.used?'↩ вернуть':'✓ использован')+'</button>'
+      +'<button class="btn-del" onclick="delPiece(\''+sid+'\','+pi+')">✕</button></div>';
+  }).join('');
+  return '<div class="card'+(allUsed?' used-up':'')+'" data-id="'+sid+'">'
+    +'<div class="card-hdr" onclick="toggleCard(\''+sid+'\')">'
+    +photoEl
+    +'<span class="mat-name'+(allUsed?' struck':'')+'">'+m.name+'</span>'
+    +'<span class="pbadge'+(active.length===0?' empty':'')+'">'+( active.length===0?(pieces.length===0?'нет':'исп.'):active.length+' шт.')+'</span>'
+    +'<span class="chevron">▼</span>'
+    +'</div>'
+    +'<div class="psection">'
+    +(pHTML||'<div style="color:var(--muted);font-family:IBM Plex Mono,monospace;font-size:12px;padding:8px 0">Нет остатков</div>')
+    +'<div class="add-row"><input type="text" placeholder="1.60×1.90" id="pi-'+sid+'"><button class="btn-ok" onclick="addPiece(\''+sid+'\')">+ Добавить</button></div>'
+    +'<div class="card-actions"><button class="btn-delmat" onclick="delMat(\''+sid+'\')">🗑 Удалить материал</button></div>'
+    +'</div></div>';
+}
+
+function toggleCard(id){
+  if(openCards.has(id)) openCards.delete(id); else openCards.add(id);
+  var el=document.querySelector('[data-id="'+id+'"]');
+  if(el) el.classList.toggle('open',openCards.has(id));
+}
+
+// ── PLISSE CATALOG ────────────────────────────────────────────────
+var openPlCards = new Set();
+var plLocFilter = 'all';
+var unitLabels = {sht:'шт', m:'м', kor:'кор', rul:'рул'};
+var locLabels = {office:'🏢 Офис', home:'🏠 Дома'};
+
+function setPlLocFilter(loc, btn) {
+  plLocFilter = loc;
+  document.querySelectorAll('.ftab.pl').forEach(function(t){t.classList.remove('active');});
+  btn.classList.add('active');
+  renderPlisse();
+}
+
+function renderPlisse() {
+  var q=document.getElementById('pl-search').value.toLowerCase().trim();
+  var list=document.getElementById('pl-list');
+  var f=plMaterials.filter(function(m){
+    if(q && !m.name.toLowerCase().includes(q)) return false;
+    if(plLocFilter==='all') return true;
+    var codes=m.codes||[];
+    return codes.some(function(c){return (c.loc||'office')===plLocFilter;});
+  });
+  if(!f.length){list.innerHTML='<div class="empty">🪗<br>Плиссе не найдено</div>';return;}
+  var html='';
+  f.forEach(function(m){
+    var sid=m.id.replace(/['"]/g,'');
+    var sname=m.name.replace(/'/g,"\\'");
+    var allCodes=m.codes||[];
+    // filter codes shown by location (but keep all if 'all')
+    var codes = plLocFilter==='all' ? allCodes : allCodes.filter(function(c){return (c.loc||'office')===plLocFilter;});
+    var totalQty = allCodes.reduce(function(s,c){return s+(c.qty||0);},0);
+
+    var photoEl=m.photo
+      ?'<img class="pl-photo" src="'+m.photo+'" onclick="event.stopPropagation();openLb(\''+m.photo.replace(/'/g,"\\'")+"','"+sname+'\');">'
+      :'<div class="pl-photo-ph" onclick="event.stopPropagation();">📷<input type="file" accept="image/*" onchange="uploadPlPhoto(\''+sid+'\',this)"></div>';
+
+    var codesHTML = allCodes.map(function(c,ci){
+      // find real index in allCodes (ci is already correct since we use allCodes)
+      var loc = c.loc || 'office';
+      var unit = c.unit || 'kor';
+      var qty = c.qty!==undefined ? c.qty : (c.boxes||0);
+      var locTagClass = loc==='home' ? 'home' : 'office';
+      var locTagText = loc==='home' ? '🏠 Дома' : '🏢 Офис';
+      return '<div class="pl-code-row">'
+        +'<span class="pl-code-label">'+c.code+'</span>'
+        +'<span class="pl-loc-tag '+locTagClass+'">'+locTagText+'</span>'
+        +'<span class="pl-code-spacer"></span>'
+        +'<div class="pl-controls">'
+        +'<button class="pl-btn" onclick="changePlCode(\''+sid+'\','+ci+','+(qty-1)+')">−</button>'
+        +'<span class="pl-boxes-val'+(qty===0?' zero':'')+'">'+qty+'</span>'
+        +'<button class="pl-btn" onclick="changePlCode(\''+sid+'\','+ci+','+(qty+1)+')">+</button>'
+        +'</div>'
+        +'<span class="pl-unit-label">'+(unitLabels[unit]||unit)+'</span>'
+        +'<button class="pl-del-code" onclick="delPlCode(\''+sid+'\','+ci+')" title="Удалить код">✕</button>'
+        +'</div>';
+    }).join('');
+
+    html+='<div class="pl-card'+(openPlCards.has(sid)?' open':'')+'" data-plid="'+sid+'">'
+      +'<div class="pl-card-hdr" onclick="togglePlCard(\''+sid+'\')">'
+      +photoEl
+      +'<span class="pl-name">'+m.name+'</span>'
+      +'<span class="pl-total-badge'+(totalQty===0?' zero':'')+'">'+( allCodes.length?allCodes.length+' код.':'нет кодов')+'</span>'
+      +'<span class="pl-chevron">▼</span>'
+      +'</div>'
+      +'<div class="pl-section">'
+      +(codesHTML||'<div style="color:var(--muted);font-family:IBM Plex Mono,monospace;font-size:12px;padding:8px 0">Нет кодов — добавь ниже</div>')
+      +'<div class="pl-add-row">'
+      +'<input class="inp-code" type="text" placeholder="01" id="plcode-'+sid+'" maxlength="10">'
+      +'<select class="sel-loc" id="plloc-'+sid+'">'
+      +'<option value="office">🏢 Офис</option>'
+      +'<option value="home">🏠 Дома</option>'
+      +'</select>'
+      +'<input class="inp-boxes" type="number" placeholder="1" id="plbox-'+sid+'" min="0" value="1">'
+      +'<select class="sel-unit" id="plunit-'+sid+'">'
+      +'<option value="kor">коробка</option>'
+      +'<option value="sht">шт</option>'
+      +'<option value="m">метр</option>'
+      +'<option value="rul">рулон</option>'
+      +'</select>'
+      +'<button class="btn-ok-pl" onclick="addPlCode(\''+sid+'\')">+ Добавить</button>'
+      +'</div>'
+      +'<div class="pl-card-actions">'
+      +'<button class="btn-del-plmat" onclick="delPl(\''+sid+'\')">🗑 Удалить коллекцию</button>'
+      +'</div>'
+      +'</div>'
+      +'</div>';
+  });
+  list.innerHTML=html;
+}
+
+function togglePlCard(id){
+  if(openPlCards.has(id)) openPlCards.delete(id); else openPlCards.add(id);
+  var el=document.querySelector('[data-plid="'+id+'"]');
+  if(el) el.classList.toggle('open',openPlCards.has(id));
+}
+
+// ── FIRESTORE OPS (DN) ────────────────────────────────────────────
+function toggleUse(matId,pi){
+  var m=dnMaterials.find(function(x){return x.id===matId;});
+  if(!m) return;
+  var pieces=JSON.parse(JSON.stringify(m.pieces||[]));
+  pieces[pi].used=!pieces[pi].used;
+  db.collection('materials').doc(matId).update({pieces:pieces}).then(function(){
+    showToast(pieces[pi].used?'Отмечен как использованный':'Возвращён в наличие');
+  });
+}
+function delPiece(matId,pi){
+  var m=dnMaterials.find(function(x){return x.id===matId;});
+  if(!m) return;
+  var pieces=JSON.parse(JSON.stringify(m.pieces||[]));
+  pieces.splice(pi,1);
+  db.collection('materials').doc(matId).update({pieces:pieces}).then(function(){showToast('Кусок удалён');});
+}
+function addPiece(matId){
+  var inp=document.getElementById('pi-'+matId);
+  if(!inp) return;
+  var val=inp.value.trim(); if(!val) return;
+  var m=dnMaterials.find(function(x){return x.id===matId;});
+  if(!m) return;
+  var pieces=JSON.parse(JSON.stringify(m.pieces||[]));
+  pieces.push({size:val,used:false});
+  db.collection('materials').doc(matId).update({pieces:pieces}).then(function(){openCards.add(matId);showToast('Остаток добавлен');});
+}
+function delMat(matId){
+  if(!confirm('Удалить этот материал?')) return;
+  db.collection('materials').doc(matId).delete().then(function(){openCards.delete(matId);showToast('Материал удалён');});
+}
+function uploadDnPhoto(matId,input){
+  var file=input.files[0]; if(!file) return;
+  var r=new FileReader();
+  r.onload=function(e){db.collection('materials').doc(matId).update({photo:e.target.result}).then(function(){showToast('Фото добавлено');});};
+  r.readAsDataURL(file);
+}
+
+// ── FIRESTORE OPS (PLISSE) ────────────────────────────────────────
+function addPlCode(matId){
+  var codeInp=document.getElementById('plcode-'+matId);
+  var boxInp=document.getElementById('plbox-'+matId);
+  var locSel=document.getElementById('plloc-'+matId);
+  var unitSel=document.getElementById('plunit-'+matId);
+  if(!codeInp||!boxInp) return;
+  var code=codeInp.value.trim(); if(!code){showToast('Введи код');return;}
+  var qty=parseInt(boxInp.value)||0;
+  var loc=locSel?locSel.value:'office';
+  var unit=unitSel?unitSel.value:'kor';
+  var m=plMaterials.find(function(x){return x.id===matId;});
+  if(!m) return;
+  var codes=JSON.parse(JSON.stringify(m.codes||[]));
+  // Check duplicate (same code + same location)
+  if(codes.find(function(c){return c.code===code && (c.loc||'office')===loc;})){showToast('Такой код в этой локации уже есть');return;}
+  codes.push({code:code,qty:qty,unit:unit,loc:loc});
+  db.collection('plisse').doc(matId).update({codes:codes}).then(function(){
+    openPlCards.add(matId);
+    showToast('Код '+code+' добавлен');
+    codeInp.value=''; boxInp.value='1';
+  });
+}
+
+function changePlCode(matId,ci,newVal){
+  if(newVal<0) newVal=0;
+  var m=plMaterials.find(function(x){return x.id===matId;});
+  if(!m) return;
+  var codes=JSON.parse(JSON.stringify(m.codes||[]));
+  codes[ci].qty=newVal;
+  db.collection('plisse').doc(matId).update({codes:codes}).then(function(){
+    var u=unitLabels[codes[ci].unit||'kor']||'';
+    showToast(newVal===0?'Закончился':''+codes[ci].code+': '+newVal+' '+u);
+  });
+}
+
+function delPlCode(matId,ci){
+  var m=plMaterials.find(function(x){return x.id===matId;});
+  if(!m) return;
+  var codes=JSON.parse(JSON.stringify(m.codes||[]));
+  var removed=codes[ci].code;
+  codes.splice(ci,1);
+  db.collection('plisse').doc(matId).update({codes:codes}).then(function(){showToast('Код '+removed+' удалён');});
+}
+
+function delPl(id){
+  if(!confirm('Удалить всю коллекцию?')) return;
+  db.collection('plisse').doc(id).delete().then(function(){openPlCards.delete(id);showToast('Коллекция удалена');});
+}
+
+function uploadPlPhoto(id,input){
+  var file=input.files[0]; if(!file) return;
+  var r=new FileReader();
+  r.onload=function(e){db.collection('plisse').doc(id).update({photo:e.target.result}).then(function(){showToast('Фото добавлено');});};
+  r.readAsDataURL(file);
+}
+
+// ── MODALS (DN) ───────────────────────────────────────────────────
+function openDnModal(){document.getElementById('modal-dn').classList.add('open');setTimeout(function(){document.getElementById('m-name').focus();},50);}
+function closeDnModal(){
+  document.getElementById('modal-dn').classList.remove('open');
+  document.getElementById('m-name').value='';
+  document.getElementById('m-piece').value='';
+  document.getElementById('m-photo').value='';
+  document.getElementById('photo-prev').style.display='none';
+  document.getElementById('photo-txt').style.display='block';
+}
+function prevPhoto(input){
+  var r=new FileReader();
+  r.onload=function(e){document.getElementById('photo-prev').src=e.target.result;document.getElementById('photo-prev').style.display='block';document.getElementById('photo-txt').style.display='none';};
+  r.readAsDataURL(input.files[0]);
+}
+function saveDn(){
+  var name=document.getElementById('m-name').value.trim();
+  if(!name){alert('Введи название');return;}
+  var pieceVal=document.getElementById('m-piece').value.trim();
+  var pieces=pieceVal?[{size:pieceVal,used:false}]:[];
+  var src=document.getElementById('photo-prev').src;
+  var photo=(src&&src.startsWith('data:'))?src:null;
+  var id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  db.collection('materials').doc(id).set({name:name,pieces:pieces,photo:photo,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){closeDnModal();showToast('Материал добавлен');});
+}
+
+// ── MODALS (PLISSE) ───────────────────────────────────────────────
+function openPlModal(){document.getElementById('modal-pl').classList.add('open');setTimeout(function(){document.getElementById('pl-name').focus();},50);}
+function closePlModal(){
+  document.getElementById('modal-pl').classList.remove('open');
+  document.getElementById('pl-name').value='';
+  document.getElementById('pl-photo').value='';
+  document.getElementById('pl-photo-prev').style.display='none';
+  document.getElementById('pl-photo-txt').style.display='block';
+}
+function prevPlPhoto(input){
+  var r=new FileReader();
+  r.onload=function(e){document.getElementById('pl-photo-prev').src=e.target.result;document.getElementById('pl-photo-prev').style.display='block';document.getElementById('pl-photo-txt').style.display='none';};
+  r.readAsDataURL(input.files[0]);
+}
+function savePl(){
+  var name=document.getElementById('pl-name').value.trim();
+  if(!name){alert('Введи название');return;}
+  var src=document.getElementById('pl-photo-prev').src;
+  var photo=(src&&src.startsWith('data:'))?src:null;
+  var id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  db.collection('plisse').doc(id).set({name:name,codes:[],photo:photo,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){
+    openPlCards.add(id);
+    closePlModal();showToast('Коллекция добавлена');
+  });
+}
+
+// ── LIGHTBOX ──────────────────────────────────────────────────────
+function openLb(src,name){document.getElementById('lb-img').src=src;document.getElementById('lb-name').textContent=name;document.getElementById('lb').classList.add('open');}
+function closeLb(){document.getElementById('lb').classList.remove('open');}
+
+// ── TOAST ─────────────────────────────────────────────────────────
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2500);
+}
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){closeDnModal();closePlModal();closeLb();}
+});
 </script>
 </body>
 </html>
